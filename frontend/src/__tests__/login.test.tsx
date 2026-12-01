@@ -8,7 +8,7 @@ import * as api from '../services/api';
 
 vi.mock('../services/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/api')>();
-  return { ...actual, login: vi.fn() };
+  return { ...actual, login: vi.fn(), register: vi.fn() };
 });
 
 function AuthStatus() {
@@ -27,6 +27,7 @@ function renderLoginScreen() {
 
 beforeEach(() => {
   vi.mocked(api.login).mockReset();
+  vi.mocked(api.register).mockReset();
   window.localStorage.clear();
   window.sessionStorage.clear();
 });
@@ -66,7 +67,7 @@ describe('Login & Signup flows', () => {
   });
 
   it('allows full signup flow with shop details, name, email, phone, and PIN', async () => {
-    vi.mocked(api.login).mockResolvedValue({
+    vi.mocked(api.register).mockResolvedValue({
       accessToken: 'access-signup',
       refreshToken: 'refresh-signup',
       businessId: 'biz-signup',
@@ -111,7 +112,14 @@ describe('Login & Signup flows', () => {
     await user.click(screen.getByRole('button', { name: /^create account$/i }));
 
     await waitFor(() =>
-      expect(api.login).toHaveBeenCalledWith('9876543210', '4321'),
+      expect(api.register).toHaveBeenCalledWith({
+        fullName: 'Rajesh Gupta',
+        shopType: 'Kirana shop',
+        shopName: 'Gupta Super Kirana',
+        email: 'rajesh@guptakiranastore.com',
+        phone: '9876543210',
+        pin: '4321',
+      }),
     );
     await waitFor(() => expect(screen.getByTestId('auth-status')).toHaveTextContent('signedIn'));
     expect(JSON.parse(window.localStorage.getItem('vanivyappar.profile') ?? '{}')).toMatchObject({

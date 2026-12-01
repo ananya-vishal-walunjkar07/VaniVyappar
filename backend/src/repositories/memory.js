@@ -71,6 +71,10 @@ export class MemoryRepository {
     return clone(this.data.businesses.find((b) => b.id === id) ?? null);
   }
 
+  async createBusiness(doc) {
+    return this._insert('businesses', doc);
+  }
+
   async listBusinesses() {
     return clone(this.data.businesses);
   }
@@ -79,6 +83,16 @@ export class MemoryRepository {
     return clone(
       this.data.users.find((u) => u.phone === phone && (!businessId || u.businessId === businessId)) ?? null,
     );
+  }
+
+  async findUserByEmail(email, businessId = null) {
+    return clone(
+      this.data.users.find((u) => u.email === email && (!businessId || u.businessId === businessId)) ?? null,
+    );
+  }
+
+  async createUser(doc) {
+    return this._insert('users', doc);
   }
 
   async findUserById(userId, businessId) {

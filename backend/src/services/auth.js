@@ -1,6 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { RateLimitError, UnauthorizedError, ValidationError } from '../errors.js';
+import { InvalidStateError, RateLimitError, UnauthorizedError, ValidationError } from '../errors.js';
 
 /** Stateless HS256 access (30m) and refresh (7d) tokens; user is re-read on every request. */
 export function createAuthService(repo, cfg) {
@@ -11,14 +12,62 @@ export function createAuthService(repo, cfg) {
   );
 
   return {
-    async login({ phone, pin }) {
-      if (typeof phone !== 'string' || !/^\d+$/u.test(phone) || typeof pin !== 'string') {
-        throw new ValidationError('phone and pin are required');
+    async login({ phone, email, identifier, pin }) {
+      const raw = typeof identifier === 'string'
+        ? identifier.trim()
+        : typeof phone === 'string'
+          ? phone.trim()
+          : typeof email === 'string'
+            ? email.trim()
+            : '';
+      if (!raw || typeof pin !== 'string' || !pin) {
+        throw new ValidationError('phone or email and pin are required');
       }
-      const user = await repo.findUserByPhone(phone);
+      const isEmail = raw.includes('@');
+      if (!isEmail && !/^\d+$/u.test(raw)) {
+        throw new ValidationError('valid phone number or email is required');
+      }
+      const user = isEmail
+        ? await repo.findUserByEmail(raw.toLowerCase())
+        : await repo.findUserByPhone(raw);
       if (!user || !user.active || !bcrypt.compareSync(pin, user.pinHash)) {
-        throw new UnauthorizedError('invalid phone or PIN');
+        throw new UnauthorizedError('invalid phone/email or PIN');
       }
+      return {
+        accessToken: sign(user, 'access'),
+        refreshToken: sign(user, 'refresh'),
+        businessId: user.businessId,
+      };
+    },
+
+    async register({ fullName, shopName, shopType = '', email = '', phone, pin }) {
+      const normalizedEmail = email ? email.trim().toLowerCase() : null;
+      if (await repo.findUserByPhone(phone)) {
+        throw new InvalidStateError('phone number already registered');
+      }
+      if (normalizedEmail && await repo.findUserByEmail(normalizedEmail)) {
+        throw new InvalidStateError('email already registered');
+      }
+      const user = await repo.transaction(async (ctx) => {
+        const businessId = randomUUID();
+        await repo.createBusiness({
+          _id: businessId,
+          id: businessId,
+          businessId,
+          name: shopName,
+          timezone: cfg.timezone,
+          settings: shopType ? { shopType } : {},
+        }, ctx);
+        return repo.createUser({
+          businessId,
+          name: fullName,
+          phone,
+          email: normalizedEmail,
+          pinHash: hashPin(pin, cfg.bcryptRounds),
+          role: 'owner',
+          active: true,
+        }, ctx);
+      });
       return {
         accessToken: sign(user, 'access'),
         refreshToken: sign(user, 'refresh'),

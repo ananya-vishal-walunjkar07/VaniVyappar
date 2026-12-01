@@ -7,6 +7,15 @@ export interface LoginRequest {
   pin: string;
 }
 
+export interface RegisterRequest {
+  fullName: string;
+  shopName: string;
+  shopType: string;
+  email: string;
+  phone: string;
+  pin: string;
+}
+
 export interface LoginResponse {
   accessToken: string;
   refreshToken: string;

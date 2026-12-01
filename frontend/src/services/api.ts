@@ -12,6 +12,7 @@ import type {
   PendingPatch,
   PipelineResponse,
   RefreshResponse,
+  RegisterRequest,
   TextRequest,
   VoiceRequest,
 } from '../types/api';
@@ -203,6 +204,16 @@ export async function login(phone: string, pin: string): Promise<LoginResponse> 
   const tokens = await request<LoginResponse>(
     '/auth/login',
     { method: 'POST', body: JSON.stringify({ phone, pin }) },
+    { auth: false },
+  );
+  storeTokens(tokens);
+  return tokens;
+}
+
+export async function register(input: RegisterRequest): Promise<LoginResponse> {
+  const tokens = await request<LoginResponse>(
+    '/auth/register',
+    { method: 'POST', body: JSON.stringify(input) },
     { auth: false },
   );
   storeTokens(tokens);

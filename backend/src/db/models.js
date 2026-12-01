@@ -41,12 +41,14 @@ const User = model(
   tenantSchema({
     name: { type: String, required: true },
     phone: { type: String, required: true },
+    email: nullableString,
     pinHash: { type: String, required: true },
     role: { type: String, default: 'staff' },
     active: { type: Boolean, default: true },
   }),
 );
 User.schema.index({ businessId: 1, phone: 1 }, { unique: true });
+User.schema.index({ email: 1 }, { unique: true, sparse: true });
 
 const Product = model(
   'Product',

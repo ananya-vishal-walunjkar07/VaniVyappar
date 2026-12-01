@@ -9,7 +9,7 @@ export interface LoginScreenProps {
 }
 
 export function LoginScreen({ initialMode = 'login', onBackToLanding }: LoginScreenProps = {}) {
-  const { login } = useApp();
+  const { login, register } = useApp();
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
 
   useEffect(() => {
@@ -74,8 +74,11 @@ export function LoginScreen({ initialMode = 'login', onBackToLanding }: LoginScr
         // storage disabled fallback
       }
 
-      // Complete login with the credentials the user just created.
-      await login(signupPhone.trim(), signupPin.trim());
+      // Create business + user on backend and sign in with returned tokens.
+      await register({
+        ...profile,
+        pin: signupPin.trim(),
+      });
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {

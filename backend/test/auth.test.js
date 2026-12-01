@@ -69,4 +69,36 @@ describe('auth', () => {
     const res = await request(app).post('/api/auth/login').send({ phone: '9999999999', pin: '1234' });
     expect(res.status).toBe(429);
   });
+
+  test('register creates a new business + owner and allows login by phone or email', async () => {
+    const { app } = makeTestApp();
+    const reg = await request(app).post('/api/auth/register').send({
+      fullName: 'Rajesh Gupta',
+      shopName: 'Gupta Kirana',
+      shopType: 'Kirana shop',
+      email: 'Rajesh@GuptaKirana.com',
+      phone: '9876543210',
+      pin: '4321',
+    });
+    expect(reg.status).toBe(201);
+    expect(reg.body.accessToken).toBeTruthy();
+    expect(reg.body.refreshToken).toBeTruthy();
+    expect(reg.body.businessId).toBeTruthy();
+
+    const byPhone = await request(app).post('/api/auth/login').send({ phone: '9876543210', pin: '4321' });
+    expect(byPhone.status).toBe(200);
+    expect(byPhone.body.businessId).toBe(reg.body.businessId);
+
+    const byEmail = await request(app).post('/api/auth/login').send({ phone: 'rajesh@guptakirana.com', pin: '4321' });
+    expect(byEmail.status).toBe(200);
+    expect(byEmail.body.businessId).toBe(reg.body.businessId);
+
+    const dup = await request(app).post('/api/auth/register').send({
+      fullName: 'Another',
+      shopName: 'Another Shop',
+      phone: '9876543210',
+      pin: '1111',
+    });
+    expect(dup.status).toBe(409);
+  });
 });

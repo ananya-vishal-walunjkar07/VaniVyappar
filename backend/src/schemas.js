@@ -44,7 +44,20 @@ export const textRequestSchema = z.object({
   autoConfirmEligible: z.boolean().default(false),
 }).strict();
 
-export const loginSchema = z.object({ phone: z.string(), pin: z.string() }).strict();
+export const loginSchema = z.object({
+  phone: z.string().optional(),
+  email: z.string().optional(),
+  identifier: z.string().optional(),
+  pin: z.string(),
+}).strict();
+export const registerSchema = z.object({
+  fullName: z.string().trim().min(1, 'name is required'),
+  shopName: z.string().trim().min(1, 'shop name is required'),
+  shopType: z.string().trim().optional().default(''),
+  email: z.string().trim().email('valid email is required').optional().or(z.literal('')),
+  phone: z.string().trim().regex(/^\d{6,15}$/u, 'valid phone number is required'),
+  pin: z.string().trim().regex(/^\d{4,6}$/u, 'PIN must be 4-6 digits'),
+}).strict();
 export const refreshSchema = z.object({ refreshToken: z.string() }).strict();
 
 export const pendingPatchSchema = z.object({

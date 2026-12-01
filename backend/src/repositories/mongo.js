@@ -49,6 +49,10 @@ export class MongoRepository {
     return lean(Business.findOne({ _id: id }, null, opts(ctx)));
   }
 
+  async createBusiness(doc, ctx) {
+    return MongoRepository.insert(Business, doc, ctx);
+  }
+
   async listBusinesses(ctx) {
     return plain(await Business.find({}, null, opts(ctx)));
   }
@@ -57,6 +61,16 @@ export class MongoRepository {
     const query = { phone };
     if (businessId) query.businessId = businessId;
     return lean(User.findOne(query, null, opts(ctx)));
+  }
+
+  async findUserByEmail(email, businessId = null, ctx) {
+    const query = { email };
+    if (businessId) query.businessId = businessId;
+    return lean(User.findOne(query, null, opts(ctx)));
+  }
+
+  async createUser(doc, ctx) {
+    return MongoRepository.insert(User, doc, ctx);
   }
 
   async findUserById(userId, businessId, ctx) {

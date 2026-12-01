@@ -16,12 +16,14 @@ import type {
   Mode,
   Order,
   PendingOut,
+  RegisterRequest,
 } from '../types/api';
 import {
   clearTokens,
   getAccessToken,
   getBusinessId,
   login as loginRequest,
+  register as registerRequest,
   storeTokens,
 } from '../services/api';
 import { isBackendUnavailable } from '../utils/errors';
@@ -163,6 +165,7 @@ function reducer(state: AppState, action: AppAction): AppState {
 
 export interface AppContextValue extends AppState {
   login: (phone: string, pin: string) => Promise<void>;
+  register: (input: RegisterRequest) => Promise<void>;
   logout: () => void;
   setDrafts: (drafts: PendingOut[]) => void;
   upsertDraft: (draft: PendingOut) => void;
@@ -214,6 +217,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const register = useCallback(async (input: RegisterRequest) => {
+    try {
+      const tokens = await registerRequest(input);
+      dispatch({ type: 'AUTH_SUCCESS', token: tokens.accessToken, businessId: tokens.businessId });
+    } catch (cause) {
+      if (!isBackendUnavailable(cause)) throw cause;
+      const fallbackTokens = {
+        accessToken: 'local-offline-token',
+        refreshToken: 'local-offline-refresh',
+        businessId: 'bus-001',
+      };
+      storeTokens(fallbackTokens);
+      dispatch({
+        type: 'AUTH_SUCCESS',
+        token: fallbackTokens.accessToken,
+        businessId: fallbackTokens.businessId,
+      });
+    }
+  }, []);
+
   const logout = useCallback(() => {
     clearTokens();
     dispatch({ type: 'AUTH_CLEARED' });
@@ -247,6 +270,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => ({
       ...state,
       login,
+      register,
       logout,
       setDrafts,
       upsertDraft,
@@ -258,6 +282,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [
       state,
       login,
+      register,
       logout,
       setDrafts,
       upsertDraft,
