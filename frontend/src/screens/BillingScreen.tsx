@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import * as api from '../services/api';
 import type { CommitOut } from '../types/api';
-import { errorMessage } from '../utils/errors';
+import { errorMessage, isBackendUnavailable } from '../utils/errors';
 import { CommitSummary, SAMPLE_INVOICE, SAMPLE_INVOICE_2 } from '../components/CommitSummary';
 import { DEMO_COMMITS } from './ActivityScreen';
 import fakeUpiQr from '../assets/fake-upi-qr.png';
@@ -28,7 +28,7 @@ export function BillingScreen({ onOpenVoice, onOpenDeliveries }: BillingScreenPr
         setCache('commits', commits);
       })
       .catch((cause: unknown) => {
-        if (!active) setError(errorMessage(cause));
+        if (active && !isBackendUnavailable(cause)) setError(errorMessage(cause));
       });
     return () => {
       active = false;

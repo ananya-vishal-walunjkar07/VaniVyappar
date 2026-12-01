@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import * as api from '../services/api';
 import type { CommitOut, DailySummary } from '../types/api';
-import { errorMessage } from '../utils/errors';
+import { errorMessage, isBackendUnavailable } from '../utils/errors';
 import { formatDateDDMMYY } from '../utils/format';
 import { getDateRangeFromPreset } from '../utils/deliveries';
 import { CommitSummary } from '../components/CommitSummary';
@@ -165,7 +165,7 @@ export function ActivityScreen({ onOpenHome }: ActivityScreenProps) {
         setCache('daily', summary);
       })
       .catch((cause: unknown) => {
-        if (!active) setError(errorMessage(cause));
+        if (active && !isBackendUnavailable(cause)) setError(errorMessage(cause));
       });
     return () => {
       active = false;

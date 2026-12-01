@@ -69,6 +69,7 @@ export function LoginScreen({ initialMode = 'login', onBackToLanding }: LoginScr
       };
       try {
         window.localStorage.setItem('vanivyappar.profile', JSON.stringify(profile));
+        window.localStorage.setItem('vanivyappar.pin', signupPin.trim());
       } catch {
         // storage disabled fallback
       }

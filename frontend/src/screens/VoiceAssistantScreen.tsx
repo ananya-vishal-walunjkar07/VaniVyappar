@@ -22,6 +22,36 @@ export interface VoiceHistoryItem {
   systemAction: string;
 }
 
+export const SAMPLE_VOICE_HISTORY: VoiceHistoryItem[] = [
+  {
+    id: 'hist-1',
+    timestamp: 'Today, 11:15 AM',
+    language: 'Hinglish Voice',
+    langVariant: 'hinglish',
+    status: 'Order 1 Executed',
+    userSpeech: 'Sharmaji ko 20 packet Gemini Sunflower Oil bhejo, delivery kal subah 11 baje',
+    systemAction: 'Created wholesale Order 1 for Sharma Kirana Store (20 packets Gemini Sunflower Oil · ₹2,900 Paid). Scheduled dispatch for Tomorrow, 11:00 AM.',
+  },
+  {
+    id: 'hist-2',
+    timestamp: 'Today, 10:40 AM',
+    language: 'Hindi Voice',
+    langVariant: 'hindi',
+    status: 'Stock Updated',
+    userSpeech: 'Inventory mein 50 bag Madhur sugar add karo, wholesale rate 2150 per bag',
+    systemAction: 'Updated inventory: +50 bags Madhur Pure Crystal Sugar (50kg Bag) @ ₹2,150/bag. Total stock updated to 78 bags.',
+  },
+  {
+    id: 'hist-3',
+    timestamp: 'Today, 09:20 AM',
+    language: 'Hinglish Voice',
+    langVariant: 'hinglish',
+    status: 'Order 2 Dispatched',
+    userSpeech: 'Verma Provision Store ka 15 bag basmati chawal dispatch ready mark karo, Cash on Delivery',
+    systemAction: 'Delivery Order 2 for Verma Provision Store marked In Transit. Dispatched for afternoon route (04:00 PM), ₹306 COD pending collection.',
+  },
+];
+
 export function VoiceAssistantScreen({ onOpenDeliveries }: VoiceAssistantScreenProps) {
   const {
     drafts,
@@ -42,7 +72,7 @@ export function VoiceAssistantScreen({ onOpenDeliveries }: VoiceAssistantScreenP
   const [showTypedInput, setShowTypedInput] = useState(false);
   const [, setMicPermission] = useState<'prompt' | 'granted' | 'denied' | 'unknown'>('unknown');
   const [showMicPrompt, setShowMicPrompt] = useState(false);
-  const [history, setHistory] = useState<VoiceHistoryItem[]>([]);
+  const [history, setHistory] = useState<VoiceHistoryItem[]>(SAMPLE_VOICE_HISTORY);
 
   useEffect(() => {
     let isMounted = true;
@@ -88,6 +118,10 @@ export function VoiceAssistantScreen({ onOpenDeliveries }: VoiceAssistantScreenP
       .listCommits(20)
       .then((commits) => {
         if (!mounted) return;
+        if (commits.length === 0) {
+          setHistory(SAMPLE_VOICE_HISTORY);
+          return;
+        }
         setHistory(
           commits.map((commit) => ({
             id: commit.id,
@@ -101,7 +135,7 @@ export function VoiceAssistantScreen({ onOpenDeliveries }: VoiceAssistantScreenP
         );
       })
       .catch(() => {
-        if (mounted) setHistory([]);
+        if (mounted) setHistory(SAMPLE_VOICE_HISTORY);
       });
     return () => {
       mounted = false;

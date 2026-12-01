@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import * as api from '../services/api';
-import { errorMessage } from '../utils/errors';
+import { errorMessage, isBackendUnavailable } from '../utils/errors';
 import { formatQuantity } from '../utils/format';
 import { enrichInventory } from '../utils/inventory';
 
@@ -17,13 +17,14 @@ export function InventoryScreen({ onOpenImport }: InventoryScreenProps) {
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setError(null);
     api
       .getInventory()
       .then((rows) => {
         if (active) setCache('inventory', rows);
       })
       .catch((cause: unknown) => {
-        if (active) setError(errorMessage(cause));
+        if (active && !isBackendUnavailable(cause)) setError(errorMessage(cause));
       })
       .finally(() => {
         if (active) setLoading(false);

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import * as api from '../services/api';
-import { errorMessage } from '../utils/errors';
+import { errorMessage, isBackendUnavailable } from '../utils/errors';
 import { enrichDeliveries, getDateRangeFromPreset } from '../utils/deliveries';
 
 export function DeliveriesScreen() {
@@ -15,6 +15,7 @@ export function DeliveriesScreen() {
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setError(null);
     const params: { from?: string; to?: string } = {};
     if (from) params.from = from;
     if (to) params.to = to;
@@ -24,7 +25,7 @@ export function DeliveriesScreen() {
         if (active) setCache('deliveries', rows);
       })
       .catch((cause: unknown) => {
-        if (active) setError(errorMessage(cause));
+        if (active && !isBackendUnavailable(cause)) setError(errorMessage(cause));
       })
       .finally(() => {
         if (active) setLoading(false);

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import * as api from '../services/api';
 import type { Order } from '../types/api';
-import { errorMessage } from '../utils/errors';
+import { errorMessage, isBackendUnavailable } from '../utils/errors';
 import { enrichOrders, formatOrderItems } from '../utils/orders';
 
 export function OrdersScreen() {
@@ -14,13 +14,14 @@ export function OrdersScreen() {
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setError(null);
     api
       .getOrders(status === '' ? {} : { status })
       .then((rows) => {
         if (active) setCache('orders', rows);
       })
       .catch((cause: unknown) => {
-        if (active) setError(errorMessage(cause));
+        if (active && !isBackendUnavailable(cause)) setError(errorMessage(cause));
       })
       .finally(() => {
         if (active) setLoading(false);
